@@ -462,6 +462,83 @@
       box-shadow: 0 0 10px rgba(236, 72, 153, 0.2);
     }
 
+    /* Quick controls are optimized for scanning product cards in Grid View. */
+    .quick-controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem;
+      margin-top: 1rem;
+    }
+
+    .quick-controls-label { margin-right: 0.15rem; }
+
+    .quick-control-btn {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      padding: 0.42rem 0.75rem;
+      border-radius: 2rem;
+      cursor: pointer;
+      font-family: var(--font-body);
+      font-size: 0.8rem;
+      font-weight: 500;
+      transition: var(--transition-smooth);
+    }
+
+    .quick-control-btn:hover,
+    .quick-control-btn.active {
+      border-color: var(--color-primary);
+      color: var(--color-primary);
+      background: var(--color-primary-glow);
+    }
+
+    .sort-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+      padding-left: 0.7rem;
+      border-left: 1px solid var(--border-color);
+    }
+
+    .sort-group-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .sort-group.performance .sort-group-label { color: #34d399; }
+    .sort-group.engagement .sort-group-label { color: #a78bfa; }
+    .sort-group.listing .sort-group-label { color: #60a5fa; }
+
+    .sort-group.performance .quick-control-btn:hover,
+    .sort-group.performance .quick-control-btn.active {
+      border-color: #34d399;
+      color: #6ee7b7;
+      background: rgba(52, 211, 153, 0.13);
+    }
+
+    .sort-group.engagement .quick-control-btn:hover,
+    .sort-group.engagement .quick-control-btn.active {
+      border-color: #a78bfa;
+      color: #c4b5fd;
+      background: rgba(167, 139, 250, 0.13);
+    }
+
+    .sort-group.listing .quick-control-btn:hover,
+    .sort-group.listing .quick-control-btn.active {
+      border-color: #60a5fa;
+      color: #93c5fd;
+      background: rgba(96, 165, 250, 0.13);
+    }
+
+    body.grid-mode .table-view-only,
+    body:not(.grid-mode) .grid-view-only {
+      display: none !important;
+    }
+
     /* Product Grid */
     .grid-container {
       display: grid;
@@ -1095,7 +1172,7 @@
           <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
           <input type="text" id="search-input" class="search-input" placeholder="Search by title, shop name, or tags..." oninput="handleFilterChange()">
         </div>
-        <div>
+        <div class="table-view-only">
           <select id="sort-select" class="select-input" onchange="handleFilterChange()">
             <option value="total_sales">Sort by: Total Sales</option>
             <option value="seven_days_sales">Sort by: 7-Days Sales</option>
@@ -1109,7 +1186,7 @@
             <option value="release_time">Sort by: Date Released</option>
           </select>
         </div>
-        <div>
+        <div class="table-view-only">
           <button id="sort-order-btn" class="btn" onclick="toggleSortOrder()" title="Toggle Sort Order">
             <span id="sort-order-icon">↓ Descending</span>
           </button>
@@ -1130,6 +1207,15 @@
             <option value="all">All Shipping Origins</option>
           </select>
         </div>
+        <div class="form-group table-view-only">
+          <label class="form-label" for="released-time-select">Released Time</label>
+          <select id="released-time-select" class="select-input" onchange="handleFilterChange()">
+            <option value="all">All Time</option>
+            <option value="30">Last 30 Days</option>
+            <option value="180">Last 180 Days</option>
+            <option value="365">Last 1 Year</option>
+          </select>
+        </div>
         <div class="form-group range-container">
           <div class="range-values">
             <span class="form-label">Max Price</span>
@@ -1143,6 +1229,37 @@
             <span id="revenue-slider-val">$37,000</span>
           </div>
           <input type="range" id="revenue-slider" class="range-slider" min="0" max="37000" step="500" value="37000" oninput="updateSliderLabels(); handleFilterChange()">
+        </div>
+      </div>
+
+      <div class="quick-controls-row grid-view-only">
+        <span class="form-label quick-controls-label">Released:</span>
+        <button class="quick-control-btn active" data-release-window="all" onclick="setReleasedTime('all')">All Time</button>
+        <button class="quick-control-btn" data-release-window="30" onclick="setReleasedTime('30')">30 Days</button>
+        <button class="quick-control-btn" data-release-window="180" onclick="setReleasedTime('180')">180 Days</button>
+        <button class="quick-control-btn" data-release-window="365" onclick="setReleasedTime('365')">1 Year</button>
+      </div>
+
+      <div class="quick-controls-row grid-view-only">
+        <span class="form-label quick-controls-label">Sort by:</span>
+        <div class="sort-group performance">
+          <span class="sort-group-label">Performance</span>
+          <button class="quick-control-btn active" data-grid-sort="total_sales" data-label="Total Sales" onclick="setGridSort('total_sales')">Total Sales</button>
+          <button class="quick-control-btn" data-grid-sort="seven_days_sales" data-label="7-Day Sales" onclick="setGridSort('seven_days_sales')">7-Day Sales</button>
+          <button class="quick-control-btn" data-grid-sort="total_revenue" data-label="Total Revenue" onclick="setGridSort('total_revenue')">Total Revenue</button>
+          <button class="quick-control-btn" data-grid-sort="seven_days_revenue" data-label="7-Day Revenue" onclick="setGridSort('seven_days_revenue')">7-Day Revenue</button>
+        </div>
+        <div class="sort-group engagement">
+          <span class="sort-group-label">Engagement</span>
+          <button class="quick-control-btn" data-grid-sort="total_reviews" data-label="Total Reviews" onclick="setGridSort('total_reviews')">Total Reviews</button>
+          <button class="quick-control-btn" data-grid-sort="seven_days_reviews" data-label="7-Day Reviews" onclick="setGridSort('seven_days_reviews')">7-Day Reviews</button>
+          <button class="quick-control-btn" data-grid-sort="total_favorites" data-label="Total Favorites" onclick="setGridSort('total_favorites')">Total Favorites</button>
+          <button class="quick-control-btn" data-grid-sort="seven_days_favorites" data-label="7-Day Favorites" onclick="setGridSort('seven_days_favorites')">7-Day Favorites</button>
+        </div>
+        <div class="sort-group listing">
+          <span class="sort-group-label">Listing</span>
+          <button class="quick-control-btn" data-grid-sort="price" data-label="Price" onclick="setGridSort('price')">Price</button>
+          <button class="quick-control-btn" data-grid-sort="release_time" data-label="Release Date" onclick="setGridSort('release_time')">Release Date</button>
         </div>
       </div>
 
@@ -1243,6 +1360,7 @@
 
     // Initialize Page
     window.addEventListener('DOMContentLoaded', () => {
+      document.body.classList.add('grid-mode');
       populateFilterDropdowns();
       resetSliderRanges();
       handleFilterChange();
@@ -1323,6 +1441,7 @@
       document.getElementById('search-input').value = '';
       document.getElementById('category-select').value = 'all';
       document.getElementById('ship-select').value = 'all';
+      document.getElementById('released-time-select').value = 'all';
       
       activeFlags = { best_seller: false, etsy_pick: false, raving: false };
       document.querySelectorAll('.badge-btn').forEach(btn => btn.classList.remove('active'));
@@ -1330,6 +1449,7 @@
       document.getElementById('sort-select').value = 'total_sales';
       sortOrderDesc = true;
       document.getElementById('sort-order-icon').innerText = '↓ Descending';
+      updateQuickControlButtons();
       
       resetSliderRanges();
       handleFilterChange();
@@ -1345,6 +1465,36 @@
         icon.innerText = '↑ Ascending';
       }
       handleFilterChange();
+    }
+
+    function setReleasedTime(days) {
+      document.getElementById('released-time-select').value = days;
+      updateQuickControlButtons();
+      handleFilterChange();
+    }
+
+    function setGridSort(sortBy) {
+      const sortSelect = document.getElementById('sort-select');
+      if (sortSelect.value === sortBy) {
+        sortOrderDesc = !sortOrderDesc;
+        document.getElementById('sort-order-icon').innerText = sortOrderDesc ? '↓ Descending' : '↑ Ascending';
+      } else {
+        sortSelect.value = sortBy;
+      }
+      handleFilterChange();
+    }
+
+    function updateQuickControlButtons() {
+      const releaseValue = document.getElementById('released-time-select').value;
+      const sortValue = document.getElementById('sort-select').value;
+      document.querySelectorAll('[data-release-window]').forEach(button => {
+        button.classList.toggle('active', button.dataset.releaseWindow === releaseValue);
+      });
+      document.querySelectorAll('[data-grid-sort]').forEach(button => {
+        const isActive = button.dataset.gridSort === sortValue;
+        button.classList.toggle('active', isActive);
+        button.textContent = `${button.dataset.label}${isActive ? (sortOrderDesc ? ' ↓' : ' ↑') : ''}`;
+      });
     }
 
     // View Switching
@@ -1363,6 +1513,7 @@
         tableView.classList.add('active');
         viewBtnText.innerText = 'Grid View';
       }
+      document.body.classList.toggle('grid-mode', isGridView);
       
       // Re-render display count reset
       renderCurrentState(true);
@@ -1382,9 +1533,15 @@
       const searchQuery = document.getElementById('search-input').value.toLowerCase().trim();
       const categoryVal = document.getElementById('category-select').value;
       const shipVal = document.getElementById('ship-select').value;
+      const releasedWithinDays = document.getElementById('released-time-select').value;
       const maxPrice = parseFloat(document.getElementById('price-slider').value);
       const maxRev = parseFloat(document.getElementById('revenue-slider').value);
       const sortBy = document.getElementById('sort-select').value;
+      const today = new Date();
+      const todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+      const releaseCutoffUtc = releasedWithinDays === 'all'
+        ? null
+        : todayUtc - Number(releasedWithinDays) * 24 * 60 * 60 * 1000;
 
       filteredProducts = products.filter(p => {
         // Search filter: title, tags, or shop
@@ -1400,6 +1557,13 @@
 
         // Shipping filter
         if (shipVal !== 'all' && p.ship_from !== shipVal) return false;
+
+        // Released-time filter. Date-only values are parsed as UTC to avoid
+        // timezone shifts changing which day a product belongs to.
+        if (releaseCutoffUtc !== null) {
+          const releaseUtc = Date.parse(`${p.release_time}T00:00:00Z`);
+          if (!Number.isFinite(releaseUtc) || releaseUtc < releaseCutoffUtc || releaseUtc > todayUtc) return false;
+        }
 
         // Numeric filters
         if (p.price > maxPrice) return false;
@@ -1442,6 +1606,7 @@
       
       // Update Table Headers Sort Arrows
       updateTableHeaderSortIndicators();
+      updateQuickControlButtons();
     }
 
     // Update Counter Widgets
