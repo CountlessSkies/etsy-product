@@ -1,4 +1,4 @@
-"""Convert an Etsy CSV/XLSX export into a standalone HTML dashboard."""
+"""Convert supported Etsy CSV/XLSX exports into standalone HTML dashboards."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 TEMPLATE_PATH = ROOT / "template.html"
+LISTINGS_TEMPLATE_PATH = ROOT / "listings_template.html"
 
 
 def column_index(column: str) -> int:
@@ -145,23 +146,70 @@ def clean_data(rows: list[list[str]]) -> list[dict]:
     return products
 
 
+def normalized_header(value: str) -> str:
+    return " ".join(value.strip().lower().replace("_", " ").split())
+
+
+def is_simple_listing_export(rows: list[list[str]]) -> bool:
+    if not rows:
+        return False
+    headers = {normalized_header(column) for column in rows[0]}
+    return "title" in headers and ("url" in headers or "link" in headers) and (
+        "image url" in headers or "image" in headers or "image link" in headers
+    )
+
+
+def listing_column_index(rows: list[list[str]], *names: str) -> int:
+    columns = {normalized_header(column): index for index, column in enumerate(rows[0])}
+    for name in names:
+        if name in columns:
+            return columns[name]
+    raise ValueError(f"Missing required column. Expected one of: {', '.join(names)}")
+
+
+def clean_simple_listing_data(rows: list[list[str]]) -> list[dict]:
+    if len(rows) < 2:
+        raise ValueError("The input has no listing rows.")
+    title_index = listing_column_index(rows, "title", "listing title")
+    url_index = listing_column_index(rows, "url", "link", "listing url")
+    image_index = listing_column_index(rows, "image url", "image", "image link", "thumbnail")
+    listings = []
+    for row in rows[1:]:
+        title, url, image_url = at(row, title_index), at(row, url_index), at(row, image_index)
+        if title and url and image_url:
+            listings.append({"title": title, "url": url, "image_url": image_url})
+    if not listings:
+        raise ValueError("No valid listings found. Each row needs Title, URL, and Image URL.")
+    return listings
+
+
 def output_path_for(input_path: Path) -> Path:
+    if is_simple_listing_export(read_rows(input_path)):
+        stem = input_path.stem
+        if not stem.lower().startswith("etsy_"):
+            stem = f"etsy_{stem}"
+        return input_path.with_name(f"{stem}_dashboard.html")
     return input_path.with_name(f"{input_path.stem}_dashboard.html")
 
 
 def convert(input_path: Path, output_path: Path) -> int:
     if not input_path.is_file():
         raise FileNotFoundError(f"Input file not found: {input_path}")
-    if not TEMPLATE_PATH.is_file():
-        raise FileNotFoundError(f"Template not found: {TEMPLATE_PATH}")
-    products = clean_data(read_rows(input_path))
+    rows = read_rows(input_path)
+    is_simple_listing = is_simple_listing_export(rows)
+    template_path = LISTINGS_TEMPLATE_PATH if is_simple_listing else TEMPLATE_PATH
+    if not template_path.is_file():
+        raise FileNotFoundError(f"Template not found: {template_path}")
+    products = clean_simple_listing_data(rows) if is_simple_listing else clean_data(rows)
     # Escape values that could terminate the script tag while preserving Unicode.
     payload = json.dumps(products, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
-    template = TEMPLATE_PATH.read_text(encoding="utf-8")
+    template = template_path.read_text(encoding="utf-8")
     if "/* {{DATA_PLACEHOLDER}} */" not in template:
         raise ValueError("Dashboard template data placeholder is missing.")
-    output_path.write_text(template.replace("/* {{DATA_PLACEHOLDER}} */", f"const ETSY_DATA = {payload};"), encoding="utf-8")
-    print(f"Created {output_path} ({len(products):,} products).")
+    variable_name = "ETSY_LISTINGS" if is_simple_listing else "ETSY_DATA"
+    item_name = "listings" if is_simple_listing else "products"
+    output_path.write_text(template.replace("/* {{DATA_PLACEHOLDER}} */", f"const {variable_name} = {payload};"), encoding="utf-8")
+    print(f"Created {output_path} ({len(products):,} {item_name}).")
     return len(products)
 
 
