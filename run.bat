@@ -2,10 +2,17 @@
 setlocal
 set "ROOT=%~dp0"
 set "PYTHON=%ROOT%.venv\Scripts\python.exe"
+set "SCRIPT=%ROOT%data\convert.py"
 
 if not exist "%PYTHON%" (
   echo Python 3.12 virtual environment was not found at .venv.
   echo Create it with: py -3.12 -m venv .venv
+  pause
+  exit /b 1
+)
+
+if not exist "%SCRIPT%" (
+  echo Converter script was not found at data\convert.py.
   pause
   exit /b 1
 )
@@ -16,5 +23,5 @@ if "%INPUT%"=="" (
 )
 if "%INPUT%"=="" exit /b 0
 
-"%PYTHON%" "%ROOT%convert.py" "%INPUT%" --open
+"%PYTHON%" "%SCRIPT%" "%INPUT%" --open
 if errorlevel 1 pause
